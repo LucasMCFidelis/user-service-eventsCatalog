@@ -6,7 +6,7 @@ Serviço de usuários (cadastro, perfil, permissões/*roles* e favoritos) do pro
 
 ## 🧩 Estratégia de teste
 
-O UserService depende de **dois** serviços externos: o **AuthService** (emite o token no cadastro e valida o token em toda rota protegida) e o **EmailService** (valida o código de recuperação na troca de senha). Em vez de testar contra os serviços reais, a pipeline sobe o **UserService de verdade** — com seu próprio banco PostgreSQL descartável — e mocka só essas duas dependências externas com **WireMock**, garantindo:
+O UserService depende de **três** serviços externos: o **AuthService** (emite o token no cadastro e valida o token em toda rota protegida), **EmailService** (valida o código de recuperação na troca de senha) e o **EventService** (realiza a busca de eventos com dados validos). Em vez de testar contra os serviços reais, a pipeline sobe o **UserService de verdade** — com seu próprio banco PostgreSQL descartável — e mocka só essas duas dependências externas com **WireMock**, garantindo:
 
 - **Isolamento**: falhas do AuthService ou do EmailService não derrubam o CI do UserService.
 - **Foco no que importa**: o que é validado é o contrato, as regras de negócio e a persistência real via Prisma/PostgreSQL — não os mocks.
@@ -18,6 +18,7 @@ Quatro repositórios sustentam essa estratégia:
 | **`user-service-eventsCatalog`** (este repo) | Serviço testado. |
 | [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService) | Collection Postman com os casos de teste deste serviço (cadastro, validação de credenciais, perfil, papéis e favoritos). É também o repositório que builda o **mock deste UserService** para quem depende dele (ex.: o AuthService). |
 | [`collectionTestApiAuthService`](https://github.com/LucasMCFidelis/collectionTestApiAuthService) | Mappings do WireMock que simulam o AuthService (emissão de token / validação de token). |
+| [`collectionTestApiEventService`](https://github.com/LucasMCFidelis/collectionTestApiEventService) | Mappings do WireMock que simulam o EventService (busca de eventos). |
 | [`collectionTestApiEmailService`](https://github.com/LucasMCFidelis/collectionTestApiEmailService) | Mappings do WireMock que simulam o EmailService (validação do código de recuperação de senha). |
 
 O modo mock só é ativado com `ACTIVE_MOCK="true"` + header `x-mock-scenario` na requisição — fora disso, o header é ignorado e a chamada vai para a URL real. Ou seja, não há risco de mock "vazar" para produção.
@@ -37,6 +38,7 @@ Toda a orquestração dos testes vive no [`docker-compose.yml`](docker-compose.y
    - **`app-test`**: a imagem real do UserService (mesmo `Dockerfile` de produção, estágio `prod`), rodando com `START_SCRIPT=start:dev` e `ACTIVE_MOCK=true`, aguardando ficar *healthy* (checagem TCP na porta `8080`).
    - **`auth-service-mock`**: builda a imagem de mock direto do repositório [`collectionTestApiAuthService`](https://github.com/LucasMCFidelis/collectionTestApiAuthService) (via `docker/mock.Dockerfile`), publicando-se na rede como `auth-service`.
    - **`email-service-mock`**: builda a imagem de mock direto do repositório [`collectionTestApiEmailService`](https://github.com/LucasMCFidelis/collectionTestApiEmailService) (via `docker/mock.Dockerfile`), publicando-se na rede como `email-service`.
+   - **`event-service-mock`**: builda a imagem de mock direto do repositório [`collectionTestApiEventService`](https://github.com/LucasMCFidelis/collectionTestApiEventService) (via `docker/mock.Dockerfile`), publicando-se na rede como `event-service`.
    - **`tests`**: builda a imagem de execução do Newman direto do repositório [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService) (via `docker/tests-runner.Dockerfile`), rodando a collection contra o `app-test` assim que ele fica *healthy*.
 3. Para e remove os containers/volumes (`docker compose --profile test down -v`).
 4. Publica o relatório HTML do Newman (`reports/relatorio.html`) como artifact do GitHub Actions — mesmo em caso de falha.
@@ -60,15 +62,15 @@ docker compose --profile test up --build
 │ build: repo            │                           │ (UserService real)       │
 │ collectionTestApi-     │<── 200/400/401/404/409    │ ACTIVE_MOCK=true         │
 │ UserService            │ + dados/token             │ START_SCRIPT=start:dev   │
-│ depends_on: app-test   │                           └──┬─────────────────┬─────┘
-│ (service_healthy)      │                              │ POST /auth/*    │ POST /emails/*
-└────────────────────────┘                              │                 │
-   │ volume                                             ▼                 ▼
-   │                                  ┌──────────────────────┐   ┌───────────────────────┐
-   ▼                                  │ auth-service-mock    │   │ email-service-mock    │
-┌────────────────────┐                │ (WireMock)           │   │ (WireMock)            │
-│ ./reports/         │                │ alias: auth-service  │   │ alias: email-service  │
-│ relatorio.html     │                └──────────────────────┘   └───────────────────────┘
+│ depends_on: app-test   │                           └──┬─────┬────────────────┬┘
+│ (service_healthy)      │                 POST /auth/* │     │ POST /emails/* |  GET /events/{eventId} 
+└────────────────────────┘  ┌──────────────────────┐    |     │                └────┐      
+   │ volume                 │ auth-service-mock    │ <──┘     ▼                     ▼
+   │                        │ (WireMock)           │   ┌───────────────────────┐  ┌───────────────────────┐  
+   ▼                        │ alias: auth-service  │   │ email-service-mock    │  │ event-service-mock    │ 
+┌────────────────────┐      └──────────────────────┘   │ (WireMock)            │  │ (WireMock)            │
+│ ./reports/         │                                 │ alias: email-service  │  │ alias: event-service  │
+│ relatorio.html     │                                 └───────────────────────┘  └───────────────────────┘
 └────────────────────┘
 ```
 
@@ -78,12 +80,10 @@ docker compose --profile test up --build
 - Rotas de usuários (`/users`) respondendo corretamente: cadastro, busca por `userId`/`userEmail`, atualização, exclusão e atualização de papel (`/users/update-role-user`, restrita a Admin).
 - Validação de credenciais (`POST /users/validate-credentials`) usada pelo AuthService no login.
 - Fluxo de recuperação de senha (`PATCH /users/recuperacao/atualizar-senha`), validando o código junto ao EmailService mockado.
-- Rotas de permissões (`/roles`).
+- Rotas de permissões e favoritos (`/roles`, `/favorites`).
 - Autorização por dono do recurso: um usuário comum só pode alterar/ver/excluir seus próprios dados; administradores têm acesso irrestrito.
 - Regras de negócio e validação de payload cobrindo, entre outros: e-mail já cadastrado, usuário não encontrado, credenciais inválidas, token ausente/inválido e permissão insuficiente ao tentar trocar o papel de outro usuário sem ser Admin.
 - Relatório navegável disponível como artifact, mesmo em caso de falha.
-
-> ℹ️ As rotas de favoritos ainda não tiveram testes devidamente implementados porque também dependem de um **EventService** (`getEventById`) para trazer os dados completos do evento favoritado. Esse serviço ainda não tem um mock equivalente, mas é planejado a adição e uso neste pipeline para testar essas rotas de favoritos.
 
 Detalhes de cada cenário de teste (cadastro, login, permissões) estão documentados no README do repositório [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService).
 
@@ -131,6 +131,7 @@ Para usar versões locais dos repositórios de teste em vez de puxar do GitHub, 
 ```bash
 AUTH_MOCK_GIT=../collectionTestApiAuthService \
 EMAIL_MOCK_GIT=../collectionTestApiEmailService \
+EVENT_MOCK_GIT=../collectionTestApiEventService \
 API_TESTS_GIT=../collectionTestApiUserService \
 docker compose --profile test up --build
 ```
@@ -155,7 +156,8 @@ docker compose --profile test down -v
 | `NODE_ENV` | ✔️ | Define o sufixo de URL usado (`_DEV`/`_PROD`); é fixado pelo `START_SCRIPT` via `cross-env`, então passar `NODE_ENV` direto por fora do script não tem efeito. |
 | `AUTH_SERVICE_URL_DEV` | ✔️ (em CI/teste) | Aponta para o WireMock que simula o AuthService (montada automaticamente no modo teste). |
 | `EMAIL_SERVICE_URL_DEV` | ✔️ (em CI/teste) | Aponta para o WireMock que simula o EmailService (montada automaticamente no modo teste). |
-| `ACTIVE_MOCK` | opcional | `"true"` habilita o repasse do header `x-mock-scenario` para AuthService e EmailService (fixada como `"true"` no modo teste). |
+| `EVENT_SERVICE_URL_DEV` | ✔️ (em CI/teste) | Aponta para o WireMock que simula o EventService (montada automaticamente no modo teste). |
+| `ACTIVE_MOCK` | opcional | `"true"` habilita o repasse do header `x-mock-scenario` para AuthService, EmailService e EventService (fixada como `"true"` no modo teste). |
 | `USER_ROLES` | ✔️ (para o seed) | JSON com os papéis a criar no banco de teste; precisa incluir um papel `"Admin"` e um `"User"` . |
 | `ADMIN_DATA` | ✔️ (para o seed) | JSON com os dados dos administradores a criar no seed. |
 | `ADMIN_PASSWORD` | ✔️ (para o seed) | Senha usada para os administradores criados pelo seed. |
