@@ -96,6 +96,9 @@ docker compose --profile test up --build
 
 Detalhes de cada cenário de teste (cadastro, login, permissões, favoritos) estão documentados no README do repositório [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService).
 
+### 🐞 Bugs conhecidos
+Os bugs são registrados como [issues com a label `bug`](https://github.com/LucasMCFidelis/user-service-eventsCatalog/issues?q=is%3Aissue+is%3Aopen+label%3Abug). O [`BUGS.md`](BUGS.md) aponta para elas e traz as recomendações e o modelo para registrar um novo bug.
+
 ---
 
 ## 🚀 Reproduzindo os testes localmente
