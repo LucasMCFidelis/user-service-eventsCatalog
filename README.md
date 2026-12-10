@@ -99,6 +99,9 @@ Detalhes de cada cenário de teste (cadastro, login, permissões, favoritos) est
 ### 🐞 Bugs conhecidos
 Os bugs são registrados como [issues com a label `bug`](https://github.com/LucasMCFidelis/user-service-eventsCatalog/issues?q=is%3Aissue+is%3Aopen+label%3Abug). O [`BUGS.md`](BUGS.md) aponta para elas e traz as recomendações e o modelo para registrar um novo bug.
 
+### 🐞 Bugs conhecidos
+Os bugs são registrados como [issues com a label `bug`](https://github.com/LucasMCFidelis/user-service-eventsCatalog/issues?q=is%3Aissue+is%3Aopen+label%3Abug) neste repositório e também incluídos no [projeto de bug tracking](https://github.com/users/LucasMCFidelis/projects/6), responsável por acompanhar os bugs do *Catálogo de Eventos* como um todo. O [`BUGS.md`](BUGS.md) aponta para as issues e o projeto, e traz as recomendações e o modelo para registrar um novo bug.
+
 ---
 
 ## 🚀 Reproduzindo os testes localmente
