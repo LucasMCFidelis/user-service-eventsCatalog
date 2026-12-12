@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { userService } from "../services/userService.js";
-import { handleError } from "../utils/handlers/handleError.js";
+import { handleError } from "@lucasmcfidelis/events-catalog-common";
 import { CadastreUser } from "../interfaces/cadastreUserInterface.js";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 import { UpdateUserPasswordProps } from "../interfaces/UpdateUserPasswordProps.js";

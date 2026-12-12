@@ -1,7 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { roleService } from "../services/roleService.js";
 import { Role } from "@prisma/client";
-import { handleError } from "../utils/handlers/handleError.js";
+import { handleError } from "@lucasmcfidelis/events-catalog-common";
 import { UserRole } from "../types/userRoleType.js";
 
 export async function createRoleRoute(

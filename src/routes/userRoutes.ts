@@ -8,10 +8,8 @@ import {
   updateUserRoute,
   validateUserCredentialsRoute,
 } from "../controllers/userController.js";
-import { authMiddleware } from "../middlewares/authMiddleware.js";
-import { authorizeUserById } from "../middlewares/authorizeUserById.js";
+import { authMiddleware, authorizeUserById, checkRole } from "@lucasmcfidelis/events-catalog-common";
 import { CadastreUser } from "../interfaces/cadastreUserInterface.js";
-import { checkRole } from "../utils/security/checkRole.js";
 
 export async function userRoutes(server: FastifyInstance) {
   server.post("/", createUserRoute); // POST /users

@@ -1,4 +1,4 @@
-import { ErrorResponse } from "../../types/errorResponseType.js"
+import { ErrorResponse } from "@lucasmcfidelis/events-catalog-common"
 import { hashPassword } from "../security/hashPassword.js"
 import { prisma } from "./prisma.js"
 
