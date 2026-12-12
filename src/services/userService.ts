@@ -14,7 +14,7 @@ import { UserTokenInterfaceProps } from "../interfaces/UserTokenInterfaceProps.j
 import { schemaUserUpdatePassword } from "../schemas/schemaUserUpdatePassword.js";
 import { UpdateUserPasswordProps } from "../interfaces/UpdateUserPasswordProps.js";
 import { roleService } from "./roleService.js";
-import { ErrorResponse, resolveServiceUrl, schemaId, handleAxiosError } from "@lucasmcfidelis/events-catalog-common";
+import { ErrorResponse, resolveServiceUrl, schemaId, handleAxiosError, buildServiceHeaders } from "@lucasmcfidelis/events-catalog-common";
 import { schemaUserCredentials } from "../schemas/schemaUserCredentials.js";
 
 const emailServiceUrl = resolveServiceUrl("EMAIL");
@@ -73,13 +73,7 @@ async function createUser(data: CadastreUser, scenario?: string) {
     const response = await axios.post(`${authServiceUrl}/login`, {
       userEmail: email,
       passwordProvided: password,
-    }, scenario
-      ? {
-        headers: {
-          "x-mock-scenario": scenario,
-        },
-      }
-      : {});
+    }, { headers: buildServiceHeaders({ scenario }) });
     return {
       userId: newUser.userId,
       firstName: newUser.firstName,
@@ -261,13 +255,8 @@ async function validateRecoveryCode({
         userEmail,
         recoveryCode,
       },
-      scenario
-        ? {
-          headers: {
-            "x-mock-scenario": scenario,
-          },
-        }
-        : {});
+      { headers: buildServiceHeaders({ scenario }) }
+    );
   } catch (error) {
     handleAxiosError(error);
   }

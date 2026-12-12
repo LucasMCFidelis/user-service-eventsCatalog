@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { userService } from "../services/userService.js";
-import { handleError } from "@lucasmcfidelis/events-catalog-common";
+import { handleError, getMockScenario } from "@lucasmcfidelis/events-catalog-common";
 import { CadastreUser } from "../interfaces/cadastreUserInterface.js";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 import { UpdateUserPasswordProps } from "../interfaces/UpdateUserPasswordProps.js";
@@ -9,15 +9,8 @@ export async function createUserRoute(
   request: FastifyRequest<{ Body: CadastreUser }>,
   reply: FastifyReply
 ) {
-  const scenarioHeader = request.headers["x-mock-auth-scenario"];
-
-  const scenario =
-    process.env.ACTIVE_MOCK === "true" && typeof scenarioHeader === "string"
-      ? scenarioHeader
-      : undefined;
-
   try {
-    const user = await userService.createUser(request.body, scenario);
+    const user = await userService.createUser(request.body, getMockScenario(request, "auth"));
     return reply.status(201).send(user);
   } catch (error) {
     return handleError(error, reply);
@@ -83,15 +76,8 @@ export async function updateUserPasswordRoute(
   }>,
   reply: FastifyReply
 ) {
-  const scenarioHeader = request.headers["x-mock-email-scenario"];
-
-  const scenario =
-    process.env.ACTIVE_MOCK === "true" && typeof scenarioHeader === "string"
-      ? scenarioHeader
-      : undefined;
-
   try {
-    await userService.updateUserPassword(request.body, scenario);
+    await userService.updateUserPassword(request.body, getMockScenario(request, "email"));
     return reply.status(200).send({ message: "Senha atualizada com sucesso" });
   } catch (error) {
     return handleError(error, reply);
@@ -106,7 +92,6 @@ export async function validateUserCredentialsRoute(
     const validatedUser = await userService.validateUserCredentials(
       request.body
     );
-    console.log(validatedUser);
 
     return reply.status(200).send(validatedUser);
   } catch (error) {
@@ -114,14 +99,14 @@ export async function validateUserCredentialsRoute(
   }
 }
 
-export async function updateUserRoleRoute(request:FastifyRequest<{
+export async function updateUserRoleRoute(request: FastifyRequest<{
   Querystring: { userId: string };
   Body: { newRole: string };
 }>, reply: FastifyReply) {
   try {
     await userService.updateUserRole(request.query.userId, request.body.newRole)
 
-    return reply.status(200).send({message: "Permissão de usuário atualizada com sucesso"})
+    return reply.status(200).send({ message: "Permissão de usuário atualizada com sucesso" })
   } catch (error) {
     return handleError(error, reply);
   }
