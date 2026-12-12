@@ -1,4 +1,4 @@
-import { schemaId } from "../schemas/schemaId.js";
+import { schemaId } from "@lucasmcfidelis/events-catalog-common";
 import { prisma } from "../utils/db/prisma.js";
 import { userService } from "./userService.js";
 import { getEventById } from "../utils/db/getEventById.js";

@@ -1,6 +1,5 @@
 import axios from "axios";
-import { handleAxiosError } from "../handlers/handleAxiosError.js";
-import { resolveServiceUrl } from "../resolveServiceUrl.js";
+import { resolveServiceUrl, handleAxiosError } from "@lucasmcfidelis/events-catalog-common";
 
 export async function getEventById(eventFavoriteId: string, scenario?: string) {
   try {

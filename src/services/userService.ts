@@ -1,7 +1,6 @@
 import axios from "axios";
 import { CadastreUser } from "../interfaces/cadastreUserInterface.js";
 import { CodeValidationProps } from "../interfaces/CodeValidationProps.js";
-import { schemaId } from "../schemas/schemaId.js";
 import { schemaUserCadastre } from "../schemas/schemaUserCadastre.js";
 import { schemaUserPassword } from "../schemas/schemaUserPassword.js";
 import { schemaUserUpdate } from "../schemas/schemaUserUpdate.js";
@@ -12,12 +11,10 @@ import { checkExistingUser } from "../utils/validators/checkExistingUser.js";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 import { comparePasswords } from "../utils/security/comparePasswords.js";
 import { UserTokenInterfaceProps } from "../interfaces/UserTokenInterfaceProps.js";
-import { handleAxiosError } from "../utils/handlers/handleAxiosError.js";
 import { schemaUserUpdatePassword } from "../schemas/schemaUserUpdatePassword.js";
 import { UpdateUserPasswordProps } from "../interfaces/UpdateUserPasswordProps.js";
 import { roleService } from "./roleService.js";
-import { ErrorResponse } from "../types/errorResponseType.js";
-import { resolveServiceUrl } from "../utils/resolveServiceUrl.js";
+import { ErrorResponse, resolveServiceUrl, schemaId, handleAxiosError } from "@lucasmcfidelis/events-catalog-common";
 import { schemaUserCredentials } from "../schemas/schemaUserCredentials.js";
 
 const emailServiceUrl = resolveServiceUrl("EMAIL");

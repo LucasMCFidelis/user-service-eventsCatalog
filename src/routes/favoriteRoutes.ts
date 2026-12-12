@@ -5,9 +5,7 @@ import {
   getFavoriteByIdRoute,
   listFavoritesRoute,
 } from "../controllers/favoriteController.js";
-import { authMiddleware } from "../middlewares/authMiddleware.js";
-import { authorizeUserById } from "../middlewares/authorizeUserById.js";
-import { Favorite } from "@prisma/client";
+import { authMiddleware, authorizeUserById } from "@lucasmcfidelis/events-catalog-common";
 
 export async function favoriteRoutes(server: FastifyInstance) {
   server.post<{ Querystring: { userId: string, eventId: string } }>(
