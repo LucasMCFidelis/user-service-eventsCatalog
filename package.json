@@ -19,10 +19,10 @@
   "dependencies": {
     "@fastify/cors": "^10.0.2",
     "@fastify/swagger": "^9.4.0",
-    "@fastify/swagger-ui": "^5.2.0",
+    "@fastify/swagger-ui": "^6.1.5",
     "@prisma/client": "^6.2.1",
     "axios": "^1.7.9",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "cross-env": "^7.0.3",
     "dotenv": "^16.5.0",
     "fastify": "^5.2.1",
@@ -37,5 +37,12 @@
     "tsup": "^8.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
+  },
+  "allowScripts": {
+    "@prisma/client@6.2.1": true,
+    "@prisma/engines@6.2.1": true,
+    "prisma@6.2.1": true,
+    "bcrypt@5.1.1": true,
+    "esbuild@0.25.2": true
   }
 }
