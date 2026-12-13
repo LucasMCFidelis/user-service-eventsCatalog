@@ -1,6 +1,4 @@
-import axios from "axios";
 import { CadastreUser } from "../interfaces/cadastreUserInterface.js";
-import { CodeValidationProps } from "../interfaces/CodeValidationProps.js";
 import { schemaUserCadastre } from "../schemas/schemaUserCadastre.js";
 import { schemaUserPassword } from "../schemas/schemaUserPassword.js";
 import { schemaUserUpdate } from "../schemas/schemaUserUpdate.js";
@@ -16,9 +14,8 @@ import { UpdateUserPasswordProps } from "../interfaces/UpdateUserPasswordProps.j
 import { roleService } from "./roleService.js";
 import { ErrorResponse, resolveServiceUrl, schemaId, handleAxiosError, buildServiceHeaders } from "@lucasmcfidelis/events-catalog-common";
 import { schemaUserCredentials } from "../schemas/schemaUserCredentials.js";
-
-const emailServiceUrl = resolveServiceUrl("EMAIL");
-const authServiceUrl = resolveServiceUrl("AUTH");
+import { authServiceClient } from "../clients/authClient.js";
+import { emailServiceClient } from "../clients/emailClient.js";
 
 async function createUser(data: CadastreUser, scenario?: string) {
   const { firstName, lastName, email, phoneNumber, password } = data;
@@ -70,17 +67,14 @@ async function createUser(data: CadastreUser, scenario?: string) {
   }
 
   try {
-    const response = await axios.post(`${authServiceUrl}/login`, {
-      userEmail: email,
-      passwordProvided: password,
-    }, { headers: buildServiceHeaders({ scenario }) });
+    const authResponse = await authServiceClient.login({ userEmail: email, passwordProvided: password }, { scenario });
     return {
       userId: newUser.userId,
       firstName: newUser.firstName,
       lastName: newUser.lastName,
       email: newUser.email,
       phoneNumber: newUser.phoneNumber,
-      userToken: response.data.userToken,
+      userToken: authResponse.userToken,
     };
   } catch (error) {
     handleAxiosError(error);
@@ -213,11 +207,10 @@ async function updateUserPassword(data: UpdateUserPasswordProps, scenario?: stri
   // Buscar o usuário no banco de dados utilizando a função utilitária
   const user = await getUserByIdOrEmail({ userEmail: email });
 
-  await validateRecoveryCode({
+  await emailServiceClient.validateRecoveryCode({
     userEmail: email,
     recoveryCode,
-    scenario,
-  });
+  }, { scenario });
 
   try {
     // Gerar o hash da nova senha fornecida
@@ -240,27 +233,6 @@ async function updateUserPassword(data: UpdateUserPasswordProps, scenario?: stri
       error: "Erro no servidor",
     };
   }
-}
-
-async function validateRecoveryCode({
-  userEmail,
-  recoveryCode,
-  scenario
-}: CodeValidationProps & { scenario?: string }): Promise<void> {
-  // Realiza a chamada para a API do emailService
-  try {
-    await axios.post(`
-      ${emailServiceUrl}/validate-recovery-code`,
-      {
-        userEmail,
-        recoveryCode,
-      },
-      { headers: buildServiceHeaders({ scenario }) }
-    );
-  } catch (error) {
-    handleAxiosError(error);
-  }
-  return;
 }
 
 async function validateUserCredentials(

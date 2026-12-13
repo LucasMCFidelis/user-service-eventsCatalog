@@ -1,7 +1,7 @@
 import { schemaId } from "@lucasmcfidelis/events-catalog-common";
 import { prisma } from "../utils/db/prisma.js";
 import { userService } from "./userService.js";
-import { getEventById } from "../utils/db/getEventById.js";
+import { eventServiceClient } from "../clients/eventClient.js";
 
 async function createFavorite(userFavoriteId: string, eventFavoriteId: string, scenario?: string) {
   Promise.all([
@@ -9,7 +9,7 @@ async function createFavorite(userFavoriteId: string, eventFavoriteId: string, s
     await schemaId.validateAsync({ id: eventFavoriteId })
   ])
 
-  await getEventById(eventFavoriteId, scenario);
+  await eventServiceClient.getEventById(eventFavoriteId, {scenario});
 
   let newFavorite;
   try {
@@ -57,7 +57,7 @@ async function listFavorites(userId: string, scenario?: string) {
   try {
     const favoritesWithEvents = await Promise.all(
       eventFavorites.map(async (favorite) => {
-        const event = await getEventById(favorite.eventFavoriteId, scenario);
+        const event = await eventServiceClient.getEventById(favorite.eventFavoriteId, {scenario});
         if (!event) return null;
 
         return {
@@ -114,7 +114,7 @@ async function getFavoriteById(favoriteId: string, scenario?: string) {
     };
   }
 
-  const eventFavorite = await getEventById(favorite.eventFavoriteId, scenario);
+  const eventFavorite = await eventServiceClient.getEventById(favorite.eventFavoriteId, {scenario});
 
   return {
     favoriteId: favorite.favoriteId,
